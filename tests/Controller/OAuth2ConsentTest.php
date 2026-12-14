@@ -78,6 +78,13 @@ final class OAuth2ConsentTest extends WebTestCase
         // The scope, shown raw so it is verifiable, and translated so it is understandable.
         self::assertStringContainsString('mcp:write', $crawler->filter('body')->text());
 
+        // Turbo would submit this form through `fetch`, and the approval's 302 points at the
+        // client's callback (loopback or claude.ai) — cross-origin, so the fetch cannot follow it and the
+        // page silently does nothing. Nothing else in this suite can see that: WebTestCase runs
+        // no JavaScript, so the flow passes here either way. Asserting the attribute is the only
+        // guard available against its removal.
+        self::assertSame('false', $crawler->filter('form')->attr('data-turbo'));
+
         // Two explicit actions, and a CSRF token to submit either with.
         self::assertCount(1, $crawler->filter('button[name="consent"][value="approve"]'));
         self::assertCount(1, $crawler->filter('button[name="consent"][value="deny"]'));

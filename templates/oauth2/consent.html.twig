@@ -40,7 +40,17 @@
                verbatim, and the body holds nothing but the CSRF token and the chosen button.
                Moving a parameter into a hidden field here would fail validation with
                `invalid_request` and no useful hint. #}
-            <form method="post" action="{{ app.request.requestUri }}">
+            {# `data-turbo="false"` is load-bearing. Turbo is loaded on every page of this
+               application (`@symfony/ux-turbo`'s turbo-core is enabled in
+               assets/controllers.json), and it submits a form through `fetch` instead of
+               navigating. The answer to an approval is a 302 to the client's callback — Claude Code's
+               loopback or https://claude.ai/api/mcp/auth_callback, cross-origin either way — and a
+               fetch cannot follow it there (the browser reports a CORS error), so Turbo swallows it
+               and the screen silently does nothing at all. Removing this attribute breaks the
+               consent screen in a real browser while **every PHPUnit test still passes**:
+               WebTestCase runs no JavaScript. The attribute is asserted in OAuth2ConsentTest for
+               that reason. #}
+            <form method="post" action="{{ app.request.requestUri }}" data-turbo="false">
                 <input type="hidden" name="_csrf_token" value="{{ csrf_token(csrf_token_id) }}">
 
                 <button type="submit" name="consent" value="approve" class="btn btn-primary">
